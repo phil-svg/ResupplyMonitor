@@ -11,6 +11,9 @@ import { getMessage_primitiveEvent } from '../../../telegram/messages/ResupplyGe
 import { fetchEventsRealTime, registerHandler } from '../../../web3/AllEvents.js';
 import { allMarketsInfoPromise } from '../../LoadAllMarkets.js';
 
+// Built once and shared by the handlers of all pairs (it used to be rebuilt per pair for every block).
+const abi = getABI_ResupplyPair();
+
 export async function plugTo_ResupplyPair(eventEmitter: any) {
   const allMarketsInfo = await allMarketsInfoPromise;
 
@@ -76,7 +79,7 @@ async function handler(eventEmitter: any, address: string, name: string, collate
   };
 
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(logs, address, getABI_ResupplyPair(), 'AllEvents');
+    const events = await fetchEventsRealTime(logs, address, abi, 'AllEvents');
 
     for (const event of events) {
       const { event: eventName } = event;

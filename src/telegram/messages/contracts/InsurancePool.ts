@@ -1,18 +1,17 @@
-import { address_InsurancePool, getABI_InsurancePool } from '../../../getters/resupply/InsurancePool.js';
+import { getContract_InsurancePool } from '../../../getters/resupply/InsurancePool.js';
 import {
   threshold_insurancePool_Cooldown,
   threshold_insurancePool_Deposit,
   threshold_insurancePool_RewardPaid,
   threshold_insurancePool_Withdraw,
 } from '../../../Thresholds.js';
-import { web3Call, web3HttpProvider } from '../../../web3/Web3Basics.js';
+import { web3CallAtBlock } from '../../../web3/Web3Basics.js';
 import { getUser, hyperlink_InsurancePool, hyperlink_reUSD, hyperlink_RSUP } from '../Hyperlinks.js';
 import { getLastLine } from '../ResupplyGenericFormatting.js';
 import { formatForPrint } from '../TelegramFormatting.js';
 
 async function getTotalAssets(event: any) {
-  const contract = new web3HttpProvider.eth.Contract(getABI_InsurancePool(), address_InsurancePool);
-  return await web3Call(contract, 'totalAssets', [], event.blockNumber);
+  return await web3CallAtBlock(getContract_InsurancePool(), 'totalAssets', [], event.blockNumber);
 }
 
 export async function getMessage_InsurancePool_Cooldown(event: any): Promise<string | null> {

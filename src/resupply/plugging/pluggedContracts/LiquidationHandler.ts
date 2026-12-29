@@ -5,13 +5,10 @@ import { fetchEventsRealTime, registerHandler } from '../../../web3/AllEvents.js
 export async function plugTo_LiquidationHandler(eventEmitter: any) {
   const blacklistedEvents = new Set(['CollateralProccessed', 'SomeOtherEvent']);
 
+  const abi = getABI_LiquidationHandler(); // built once, not again for every block
+
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(
-      logs,
-      address_LiquidationHandler,
-      getABI_LiquidationHandler(),
-      'AllEvents'
-    );
+    const events = await fetchEventsRealTime(logs, address_LiquidationHandler, abi, 'AllEvents');
     if (events.length > 0) {
       const contractAddress = address_LiquidationHandler;
       const contractName = 'LiquidationHandler';

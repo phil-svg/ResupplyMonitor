@@ -3,27 +3,8 @@ import dotenv from 'dotenv';
 dotenv.config({ path: '../.env' });
 
 export let web3HttpProvider = await getWeb3HttpProvider();
-export let web3WsProvider = getWeb3WsProvider();
-
-export function getWeb3WsProvider(): Web3 {
-  let web3WsProvider: Web3 | null = null;
-  const wsProvider = new Web3.providers.WebsocketProvider(process.env.WEB_WS_MAINNET!);
-
-  // Attach 'end' event listener
-  wsProvider.on('end', (err?: Error) => {
-    console.log('WS connection ended, reconnecting...', err);
-    web3WsProvider = null; // Clear instance so that it can be recreated.
-    getWeb3WsProvider(); // Recursive call to recreate the provider.
-  });
-
-  wsProvider.on('error', () => {
-    console.error('WS encountered an error');
-  });
-
-  web3WsProvider = new Web3(wsProvider);
-
-  return web3WsProvider;
-}
+// The web3 WebSocket provider that used to be opened here was never read by any code path; the chain head is
+// followed by the shared event hub (see AllEvents.ts), which owns the only WebSocket this bot needs.
 
 export async function getWeb3HttpProvider(): Promise<Web3> {
   let web3HttpProvider: Web3 | null = null;
@@ -116,6 +97,39 @@ export async function web3Call(
       await delay();
     }
   }
+}
+
+// A contract read at a fixed block number always gives the same answer, so a question that several events of
+// one transaction or block ask again (pair totals, share price, token supplies) is answered from memory.
+// Only successful answers are kept. A failed call (undefined) is never reused: whoever was waiting for it makes
+// an own attempt, and the next caller asks again, exactly as before.
+const CALL_MEMO_MAX = 1000;
+const callMemo = new Map<string, Promise<any>>();
+
+export async function web3CallAtBlock(CONTRACT: any, method: string, params: any[], blockNumber: number): Promise<any> {
+  if (typeof blockNumber !== 'number' || !Number.isFinite(blockNumber)) {
+    return web3Call(CONTRACT, method, params, blockNumber);
+  }
+  const key = `${String(CONTRACT?.options?.address).toLowerCase()}|${method}|${JSON.stringify(params)}|${blockNumber}`;
+  const known = callMemo.get(key);
+  if (known) {
+    const shared = await known.catch(() => undefined);
+    if (shared !== undefined && shared !== null) return shared;
+  }
+
+  const pending = web3Call(CONTRACT, method, params, blockNumber);
+  if (callMemo.size >= CALL_MEMO_MAX) {
+    const oldest = callMemo.keys().next().value;
+    if (oldest !== undefined) callMemo.delete(oldest);
+  }
+  callMemo.set(key, pending);
+  const forget = () => {
+    if (callMemo.get(key) === pending) callMemo.delete(key);
+  };
+  pending.then((result) => {
+    if (result === undefined || result === null) forget();
+  }, forget);
+  return pending;
 }
 
 export async function getPastEvents(

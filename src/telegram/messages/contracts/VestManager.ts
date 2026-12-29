@@ -8,7 +8,7 @@ import {
   threshold_VestManager_Claimed,
   threshold_VestManager_TokenRedeemed,
 } from '../../../Thresholds.js';
-import { web3Call } from '../../../web3/Web3Basics.js';
+import { web3CallAtBlock } from '../../../web3/Web3Basics.js';
 import { getUser, hyperlink_cvxPrisma, hyperlink_Prisma, hyperlink_RSUP, hyperlink_yPrisma } from '../Hyperlinks.js';
 import { getLastLine } from '../ResupplyGenericFormatting.js';
 import { formatForPrint } from '../TelegramFormatting.js';
@@ -22,15 +22,16 @@ function prisma(address: string) {
 async function getRSUPCirculatingSupply(event: any): Promise<number | null> {
   try {
     const contract = getContract_RSUP();
-    const totalSupply = await web3Call(contract, 'totalSupply', [], event.blockNumber);
-    const balanceSimpleRewardStreamer = await web3Call(
+    // Read at the event's block: several claims of one block share these four reads (web3CallAtBlock).
+    const totalSupply = await web3CallAtBlock(contract, 'totalSupply', [], event.blockNumber);
+    const balanceSimpleRewardStreamer = await web3CallAtBlock(
       contract,
       'balanceOf',
       [address_SimpleRewardStreamer3],
       event.blockNumber
     );
-    const balanceVestManager = await web3Call(contract, 'balanceOf', [address_VestManager], event.blockNumber);
-    const balanceEmissionsController = await web3Call(
+    const balanceVestManager = await web3CallAtBlock(contract, 'balanceOf', [address_VestManager], event.blockNumber);
+    const balanceEmissionsController = await web3CallAtBlock(
       contract,
       'balanceOf',
       [address_EmissionsController],

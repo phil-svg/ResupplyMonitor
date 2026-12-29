@@ -1,7 +1,18 @@
 import { web3HttpProvider } from '../../web3/Web3Basics.js';
 
+// One instance per address and process: building a contract object parses and hashes its whole ABI.
+function build_CurveLendingMarket(address: string) {
+  return new web3HttpProvider.eth.Contract(getABI_CurveLendingMarket(), address);
+}
+const instances_CurveLendingMarket = new Map<string, ReturnType<typeof build_CurveLendingMarket>>();
+
 export function getContract_CurveLendingMarket(address: string) {
-  const contract = new web3HttpProvider.eth.Contract(getABI_CurveLendingMarket(), address);
+  const key = String(address).toLowerCase();
+  let contract = instances_CurveLendingMarket.get(key);
+  if (!contract) {
+    contract = build_CurveLendingMarket(address);
+    instances_CurveLendingMarket.set(key, contract);
+  }
   return contract;
 }
 

@@ -2,9 +2,15 @@ import { web3HttpProvider } from '../../web3/Web3Basics.js';
 
 export const address_RSUP = '0x419905009e4656fdC02418C7Df35B1E61Ed5F726';
 
+// One instance per process: building a contract object parses and hashes its whole ABI.
+function build_RSUP() {
+  return new web3HttpProvider.eth.Contract(getABI_RSUP(), address_RSUP);
+}
+let instance_RSUP: ReturnType<typeof build_RSUP> | undefined;
+
 export function getContract_RSUP() {
-  const contract = new web3HttpProvider.eth.Contract(getABI_RSUP(), address_RSUP);
-  return contract;
+  if (!instance_RSUP) instance_RSUP = build_RSUP();
+  return instance_RSUP;
 }
 
 export function getABI_RSUP(): any {

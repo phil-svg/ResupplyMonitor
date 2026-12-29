@@ -1,21 +1,28 @@
 {
   "name": "resupply",
   "version": "1.0.0",
-  "main": "ResupplyBot.js",
+  "main": "dist/ResupplyBot.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "tsc -p .",
+    "start": "cd dist && node ResupplyBot.js"
   },
   "author": "phil_00Llama",
   "license": "MIT",
   "description": "",
   "dependencies": {
     "dotenv": "^16.4.5",
+    "ethers": "^6.13.4",
+    "js-sha3": "^0.8.0",
     "node-telegram-bot-api": "^0.66.0",
     "web3": "^1.10.4",
-    "web3-eth-contract": "^4.7.2"
+    "ws": "^8.18.0"
   },
   "devDependencies": {
-    "@types/node-telegram-bot-api": "^0.64.7"
+    "@types/node": "^20.12.7",
+    "@types/node-telegram-bot-api": "^0.64.7",
+    "@types/ws": "^8.5.10",
+    "typescript": "^5.4.5"
   }
 }

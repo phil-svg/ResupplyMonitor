@@ -1,7 +1,18 @@
 import { web3HttpProvider } from '../../web3/Web3Basics.js';
 
+// One instance per address and process: building a contract object parses and hashes its whole ABI.
+function build_ResupplyPair(address_ResupplyPair: string) {
+  return new web3HttpProvider.eth.Contract(getABI_ResupplyPair(), address_ResupplyPair);
+}
+const instances_ResupplyPair = new Map<string, ReturnType<typeof build_ResupplyPair>>();
+
 export function getContract_ResupplyPair(address_ResupplyPair: string) {
-  const contract = new web3HttpProvider.eth.Contract(getABI_ResupplyPair(), address_ResupplyPair);
+  const key = String(address_ResupplyPair).toLowerCase();
+  let contract = instances_ResupplyPair.get(key);
+  if (!contract) {
+    contract = build_ResupplyPair(address_ResupplyPair);
+    instances_ResupplyPair.set(key, contract);
+  }
   return contract;
 }
 

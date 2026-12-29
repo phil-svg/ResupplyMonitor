@@ -3,8 +3,10 @@ import { getMessage_primitiveEvent } from '../../../telegram/messages/ResupplyGe
 import { fetchEventsRealTime, registerHandler } from '../../../web3/AllEvents.js';
 
 export async function plugTo_ResupplyRegistry(eventEmitter: any) {
+  const abi = getABI_ResupplyRegistry(); // built once, not again for every block
+
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(logs, address_ResupplyRegistry, getABI_ResupplyRegistry(), 'AllEvents');
+    const events = await fetchEventsRealTime(logs, address_ResupplyRegistry, abi, 'AllEvents');
     if (events.length > 0) {
       events.forEach(async (event: any) => {
         const contractAddress = address_ResupplyRegistry;

@@ -5,8 +5,10 @@ import { fetchEventsRealTime, registerHandler } from '../../../web3/AllEvents.js
 export async function plugTo_Swapper(eventEmitter: any) {
   const blacklistedEvents = new Set(['PairAdded', 'bar']);
 
+  const abi = getABI_Swapper(); // built once, not again for every block
+
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(logs, address_Swapper, getABI_Swapper(), 'AllEvents');
+    const events = await fetchEventsRealTime(logs, address_Swapper, abi, 'AllEvents');
     if (events.length > 0) {
       for (const event of events) {
         if (blacklistedEvents.has(event.event)) continue;

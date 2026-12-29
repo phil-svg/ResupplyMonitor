@@ -6,8 +6,10 @@ import { fetchEventsRealTime, registerHandler } from '../../../web3/AllEvents.js
 export async function plugTo_sreUSD(eventEmitter: any) {
   const blacklistedEvents = new Set(['Approval', 'Transfer', , 'DistributeRewards', 'foobar']);
 
+  const abi = getABI_sreUSD(); // built once, not again for every block
+
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(logs, address_sreUSD, getABI_sreUSD(), 'AllEvents');
+    const events = await fetchEventsRealTime(logs, address_sreUSD, abi, 'AllEvents');
     if (events.length > 0) {
       const contractAddress = address_sreUSD;
       const contractName = 'sreUSD';

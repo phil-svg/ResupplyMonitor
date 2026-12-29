@@ -6,8 +6,10 @@ export async function plugTo_RSUP(eventEmitter: any) {
   const solvedEvents = new Set(['Transfer', 'foo']);
   const blacklistedEvents = new Set(['Approval', 'bar']);
 
+  const abi = getABI_RSUP(); // built once, not again for every block
+
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(logs, address_RSUP, getABI_RSUP(), 'AllEvents');
+    const events = await fetchEventsRealTime(logs, address_RSUP, abi, 'AllEvents');
     if (events.length > 0) {
       for (const event of events) {
         if (solvedEvents.has(event.event) || blacklistedEvents.has(event.event)) continue;

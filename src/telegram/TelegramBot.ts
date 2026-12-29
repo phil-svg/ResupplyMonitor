@@ -1,5 +1,7 @@
 import TelegramBot from 'node-telegram-bot-api';
+import { botEnv, telegramPolling } from '../shared/index.js';
 import dotenv from 'dotenv';
+import fs from 'fs';
 import { EventEmitter } from 'events';
 dotenv.config({ path: '../.env' });
 
@@ -19,7 +21,14 @@ export function send(bot: any, message: string, groupID: number) {
     return;
   }
 
-  bot.sendMessage(groupID, message, { parse_mode: 'HTML', disable_web_page_preview: 'true' });
+  // Test hook: with TELEGRAM_DRY_RUN_FILE set, the message is appended to that file as one JSON line
+  // ({text, options}) instead of being sent to Telegram. Used to compare two builds on replayed blocks.
+  const options = { parse_mode: 'HTML', disable_web_page_preview: 'true' };
+  if (process.env.TELEGRAM_DRY_RUN_FILE) {
+    fs.appendFileSync(process.env.TELEGRAM_DRY_RUN_FILE, JSON.stringify({ text: message, options }) + '\n');
+  } else {
+    bot.sendMessage(groupID, message, options);
+  }
 
   if (!message.startsWith('last seen')) {
     // Track the message as sent
@@ -51,7 +60,7 @@ export async function telegramBotMain(env: string, eventEmitter: EventEmitter) {
     groupID = process.env.TELEGRAM_TEST_GROUP_ID!;
   }
 
-  const bot = new TelegramBot(telegramGroupToken!, { polling: true });
+  const bot = new TelegramBot(telegramGroupToken!, { polling: telegramPolling() });
 
   bot.on('message', async (msg: any) => {
     if (msg && msg.text && msg.text.toLowerCase() === 'bot u with us') {

@@ -2,9 +2,15 @@ import { web3HttpProvider } from '../../web3/Web3Basics.js';
 
 export const address_InsurancePool = '0x00000000efe883b3304aFf71eaCf72Dbc3e1b577';
 
+// One instance per process: building a contract object parses and hashes its whole ABI.
+function build_InsurancePool() {
+  return new web3HttpProvider.eth.Contract(getABI_InsurancePool(), address_InsurancePool);
+}
+let instance_InsurancePool: ReturnType<typeof build_InsurancePool> | undefined;
+
 export function getContract_InsurancePool() {
-  const contract = new web3HttpProvider.eth.Contract(getABI_InsurancePool(), address_InsurancePool);
-  return contract;
+  if (!instance_InsurancePool) instance_InsurancePool = build_InsurancePool();
+  return instance_InsurancePool;
 }
 
 export function getABI_InsurancePool(): any {

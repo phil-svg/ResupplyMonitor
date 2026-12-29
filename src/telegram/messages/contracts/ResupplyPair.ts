@@ -1,8 +1,7 @@
-import { Sticker } from 'node-telegram-bot-api';
 import { getContract_FraxlendMarket } from '../../../frax/FraxlendMarket.js';
 import { getContract_CurveLendingMarket } from '../../../getters/curve/LendingMarket.js';
-import { getABI_ResupplyPair } from '../../../getters/resupply/ResupplyPair.js';
-import { web3Call, web3HttpProvider } from '../../../web3/Web3Basics.js';
+import { getContract_ResupplyPair } from '../../../getters/resupply/ResupplyPair.js';
+import { web3CallAtBlock } from '../../../web3/Web3Basics.js';
 import {
   getUser,
   hyperlink_CRV,
@@ -56,12 +55,13 @@ async function getResupplyPairAggregatedInfo(
   pairName: string,
   collateralAddress: string
 ) {
+  // All reads below are at the event's block, so events of the same block share them (web3CallAtBlock).
   const utilities2 = getContract_Utilities2();
-  const currentRateInfo = await web3Call(utilities2, 'getPairInterestRate', [pairAddress], event.blockNumber);
+  const currentRateInfo = await web3CallAtBlock(utilities2, 'getPairInterestRate', [pairAddress], event.blockNumber);
   const borrowRateReUSD = (100 * (currentRateInfo * 365 * 86400)) / 1e18;
 
-  const contract = new web3HttpProvider.eth.Contract(getABI_ResupplyPair(), pairAddress);
-  const pairAccounting = await web3Call(contract, 'getPairAccounting', [], event.blockNumber);
+  const contract = getContract_ResupplyPair(pairAddress);
+  const pairAccounting = await web3CallAtBlock(contract, 'getPairAccounting', [], event.blockNumber);
   const totalCollateralShares = pairAccounting._totalCollateral / 1e18;
   const totalBorrowAmount = pairAccounting._totalBorrowAmount / 1e18;
   const totalCollateral = await convertSharesToAmount(event, pairName, collateralAddress, totalCollateralShares);
@@ -74,12 +74,12 @@ async function getResupplyPairAggregatedInfo(
 async function convertSharesToAmount(event: any, name: string, contractAddress: string, sharesAmount: number) {
   if (name.includes('CurveLend')) {
     const contract = getContract_CurveLendingMarket(contractAddress);
-    const pricePerShare = await web3Call(contract, 'pricePerShare', [], event.blockNumber);
+    const pricePerShare = await web3CallAtBlock(contract, 'pricePerShare', [], event.blockNumber);
     return sharesAmount * (pricePerShare / 1e18);
   }
   if (name.includes('Fraxlend')) {
     const contract = getContract_FraxlendMarket(contractAddress);
-    const pricePerShare = await web3Call(contract, 'pricePerShare', [], event.blockNumber);
+    const pricePerShare = await web3CallAtBlock(contract, 'pricePerShare', [], event.blockNumber);
     return sharesAmount * (pricePerShare / 1e18);
   }
 }
@@ -109,15 +109,8 @@ export async function getMessage_ResupplyPair_AddCollateral(
   pairName: string,
   collateralAddress: string
 ): Promise<string | null> {
-  const lineResupplyPairAggregatedInfo = await getResupplyPairAggregatedInfo(
-    event,
-    pairAddress,
-    pairName,
-    collateralAddress
-  );
-
-  const lastLine = await getLastLine(event.transactionHash, event.blockNumber);
-
+  // The size check needs only the share price (one read). It comes first, so the pair totals, the protocol
+  // totals and the fee figures are no longer fetched for deposits that are too small to be posted.
   const collateral = getCollateral(pairName);
 
   const collateralAmount = await convertSharesToAmount(
@@ -128,6 +121,16 @@ export async function getMessage_ResupplyPair_AddCollateral(
   );
 
   if (collateralAmount && collateralAmount <= threshold_ResupplyPair_AddCollateral) return null;
+
+  const lineResupplyPairAggregatedInfo = await getResupplyPairAggregatedInfo(
+    event,
+    pairAddress,
+    pairName,
+    collateralAddress
+  );
+
+  const lastLine = await getLastLine(event.transactionHash, event.blockNumber);
+
   return `
 🏦${await getUser(event.returnValues.borrower)} added ${formatForPrint(
     collateralAmount
@@ -272,11 +275,11 @@ export async function getMessage_ResupplyPair_Liquidate(
   pairName: string,
   collateralAddress: string
 ): Promise<string | null> {
-  const borrower = await getUser(event.returnValues._borrower);
   const repayAmount = Number(event.returnValues._amountLiquidatorToRepay) / 1e18;
   const collateralShares = Number(event.returnValues._collateralForLiquidator) / 1e18;
 
   if (repayAmount <= threshold_ResupplyPair_Liquidate) return null;
+  const borrower = await getUser(event.returnValues._borrower); // looked up only once the message is certain
   const unlockedCollateral = await convertSharesToAmount(event, pairName, collateralAddress, collateralShares);
 
   const lineResupplyPairAggregatedInfo = await getResupplyPairAggregatedInfo(

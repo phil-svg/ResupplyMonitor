@@ -10,8 +10,10 @@ import { fetchEventsRealTime, registerHandler } from '../../../web3/AllEvents.js
 export async function plugTo_GovStaker(eventEmitter: any) {
   const blacklistedEvents = new Set(['foobar']);
 
+  const abi = getABI_GovStaker(); // built once, not again for every block
+
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(logs, address_GovStaker, getABI_GovStaker(), 'AllEvents');
+    const events = await fetchEventsRealTime(logs, address_GovStaker, abi, 'AllEvents');
     if (events.length > 0) {
       const contractAddress = address_GovStaker;
       const contractName = 'GovStaker';

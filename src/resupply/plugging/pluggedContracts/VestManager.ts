@@ -12,8 +12,10 @@ import { fetchEventsRealTime, registerHandler } from '../../../web3/AllEvents.js
 export async function plugTo_VestManager(eventEmitter: any) {
   const blacklistedEvents = new Set(['VestCreated', 'foobar']);
 
+  const abi = getABI_VestManager(); // built once, not again for every block
+
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(logs, address_VestManager, getABI_VestManager(), 'AllEvents');
+    const events = await fetchEventsRealTime(logs, address_VestManager, abi, 'AllEvents');
     if (events.length > 0) {
       const contractAddress = address_VestManager;
       const contractName = 'VestManager';

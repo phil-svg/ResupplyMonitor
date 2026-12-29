@@ -3,8 +3,10 @@ import { getMessage_primitiveEvent } from '../../../telegram/messages/ResupplyGe
 import { fetchEventsRealTime, registerHandler } from '../../../web3/AllEvents.js';
 
 export async function plugTo_Voter(eventEmitter: any) {
+  const abi = getABI_Voter(); // built once, not again for every block
+
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(logs, address_Voter, getABI_Voter(), 'AllEvents');
+    const events = await fetchEventsRealTime(logs, address_Voter, abi, 'AllEvents');
     if (events.length > 0) {
       events.forEach(async (event: any) => {
         const contractAddress = address_Voter;

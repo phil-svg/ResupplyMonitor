@@ -1,7 +1,18 @@
 import { web3HttpProvider } from '../web3/Web3Basics.js';
 
+// One instance per address and process: building a contract object parses and hashes its whole ABI.
+function build_FraxlendMarket(address: string) {
+  return new web3HttpProvider.eth.Contract(getABI_FraxlendMarket(), address);
+}
+const instances_FraxlendMarket = new Map<string, ReturnType<typeof build_FraxlendMarket>>();
+
 export function getContract_FraxlendMarket(address: string) {
-  const contract = new web3HttpProvider.eth.Contract(getABI_FraxlendMarket(), address);
+  const key = String(address).toLowerCase();
+  let contract = instances_FraxlendMarket.get(key);
+  if (!contract) {
+    contract = build_FraxlendMarket(address);
+    instances_FraxlendMarket.set(key, contract);
+  }
   return contract;
 }
 

@@ -31,8 +31,10 @@ export async function plugTo_reUSD_sfrxUSD(eventEmitter: any) {
     },
   };
 
+  const abi = getABI_reUSD_sfrxUSD(); // built once, not again for every block
+
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(logs, contractAddress, getABI_reUSD_sfrxUSD(), 'AllEvents');
+    const events = await fetchEventsRealTime(logs, contractAddress, abi, 'AllEvents');
 
     for (const event of events) {
       const { event: eventName } = event;

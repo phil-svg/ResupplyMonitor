@@ -43,8 +43,10 @@ export async function plugTo_InsurancePool(eventEmitter: any) {
     },
   };
 
+  const abi = getABI_InsurancePool(); // built once, not again for every block
+
   registerHandler(async (logs) => {
-    const events = await fetchEventsRealTime(logs, contractAddress, getABI_InsurancePool(), 'AllEvents');
+    const events = await fetchEventsRealTime(logs, contractAddress, abi, 'AllEvents');
 
     for (const event of events) {
       const { event: eventName } = event;
