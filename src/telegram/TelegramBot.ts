@@ -1,5 +1,5 @@
 import TelegramBot from 'node-telegram-bot-api';
-import { botEnv, telegramPolling } from '../shared/index.js';
+import { botEnv, sendTelegramMessage, telegramPolling } from '../shared/index.js';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import { EventEmitter } from 'events';
@@ -27,7 +27,7 @@ export function send(bot: any, message: string, groupID: number) {
   if (process.env.TELEGRAM_DRY_RUN_FILE) {
     fs.appendFileSync(process.env.TELEGRAM_DRY_RUN_FILE, JSON.stringify({ text: message, options }) + '\n');
   } else {
-    bot.sendMessage(groupID, message, options);
+    sendTelegramMessage(bot, groupID, message, options).catch((err) => console.error('telegram send failed:', err?.message ?? err));
   }
 
   if (!message.startsWith('last seen')) {
@@ -65,7 +65,7 @@ export async function telegramBotMain(env: string, eventEmitter: EventEmitter) {
   bot.on('message', async (msg: any) => {
     if (msg && msg.text && msg.text.toLowerCase() === 'bot u with us') {
       await new Promise((resolve) => setTimeout(resolve, 950));
-      bot.sendMessage(msg.chat.id, 'with you');
+      sendTelegramMessage(bot, msg.chat.id, 'with you').catch((err) => console.error('telegram send failed:', err?.message ?? err));
     }
   });
 }

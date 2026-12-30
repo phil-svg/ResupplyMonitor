@@ -6,3 +6,4 @@ export { BlockHead, startHeadTracker } from './HeadTracker.js';
 export { BlockBloom } from './Bloom.js';
 export { EvmLogEntry, LogFeed, LogFeedOptions } from './LogFeed.js';
 export { EventHubOptions, createEventHub } from './EventHub.js';
+export { SendOutcome, TelegramSendError, sendTelegramMessage } from './TelegramSend.js';
